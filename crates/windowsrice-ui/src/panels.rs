@@ -306,6 +306,32 @@ impl B<'_> {
             weight,
         }
     }
+    /// Height of `text` word-wrapped to `width` with the panel's measurer:
+    /// words are placed greedily line by line, and a word wider than the
+    /// line takes as many lines as it needs. Paragraphs get the height their
+    /// text needs instead of a fixed box, so the controls below them never
+    /// overlap the text.
+    fn wrapped_height(&self, text: &str, style: &TextStyle, width: f32) -> f32 {
+        let space = self.measure.measure(" ", style).w;
+        let line_h = self.measure.measure("Ag", style).h.max(style.size * 1.2);
+        let mut lines = 1u32;
+        let mut x = 0.0f32;
+        for word in text.split_whitespace() {
+            let ww = self.measure.measure(word, style).w;
+            if x > 0.0 && x + space + ww > width {
+                lines += 1;
+                x = 0.0;
+            }
+            if ww > width {
+                let extra = (ww / width).ceil() as u32 - 1;
+                lines += extra;
+                x = ww - extra as f32 * width;
+            } else {
+                x += if x > 0.0 { space + ww } else { ww };
+            }
+        }
+        lines as f32 * line_h
+    }
     fn add(&mut self, parent: ElementId, mut e: Element) -> ElementId {
         while self.tree.contains(e.id) {
             e.id = ElementId(e.id.0.wrapping_add(1) | 0x100);
@@ -936,7 +962,9 @@ fn notifications(
     );
     y += 28.0;
     let NotificationAccess::Unavailable(why) = &n.access;
-    let r = Rect::new(PAD, y, w - 2.0 * PAD, 76.0).snap(b.scale);
+    let why_style = b.ts(12.0, 400);
+    let why_h = b.wrapped_height(why, &why_style, w - 2.0 * PAD).ceil() + 4.0;
+    let r = Rect::new(PAD, y, w - 2.0 * PAD, why_h).snap(b.scale);
     let id = b.add(
         root,
         Element::new(
@@ -950,11 +978,11 @@ fn notifications(
     b.draw.push(DrawCmd::Wrapped {
         rect: r,
         text: why.clone(),
-        style: b.ts(12.0, 400),
+        style: why_style,
         color: style.text_secondary,
         owner: Some(id),
     });
-    y += 82.0;
+    y += why_h + 8.0;
     b.button(
         root,
         "notif:open",

@@ -10,7 +10,9 @@ This is not a software version. Application releases use `v*` tags and the
 that workflow.
 
 The video files are release assets only. They are not committed to Git. The
-repository contains only the poster, at `docs/media/windowsRICE-hero-poster.png`.
+README features only the 30-second introduction. Its thumbnail,
+`docs/media/windowsRICE-commercial-30s-thumbnail.jpg`, is a frame of that
+video.
 
 ## Editions
 

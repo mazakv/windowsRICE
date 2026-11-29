@@ -53,9 +53,11 @@ Second release candidate: the creator-focused Design Studio, design sharing, int
 - Choosing a light theme or mode could leave dark text on a dark background. Text, secondary text, icons, clock and per-module colours are now checked against what they are drawn on, corrected to the nearest readable colour, and the correction is reported.
 - Startup: the first shell notification-state query (~36 ms) no longer delays the first frame.
 - The Design Studio fits 1024×768 screens and 1366×768 laptops (minimum 1000×680; it was 1180×760); the theme editor's Save button was cut off on small windows.
+- The notification center's explanation of Windows notification access no longer runs into the "Open Windows notifications" button. The paragraph is now as tall as its wrapped text, in English and Korean; it had a fixed height.
 
 ### Changed
 - The verification scripts work on any screen size and DPI, scroll for off-screen elements and wait for asynchronous actions.
+- The end-to-end Apply checks measure the bar's colours across the whole captured bar instead of at one fixed pixel. On a narrow screen that pixel could land on module text or a tile. The Ocean Blue and translucent-background checks now run on GitHub's hosted runner too; they had been listed as unsupported there.
 
 ## [0.1.0-rc.1] - 2026-11-20
 

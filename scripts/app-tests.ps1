@@ -40,7 +40,6 @@ $Suites = [ordered]@{
 # GitHubHosted only: checks that need what GitHub's hosted runner does not
 # provide. Keyed "suite|check"; the value is the reason shown for NOT_RUN.
 $Focus = 'needs foreground keyboard focus on a real interactive desktop; the hosted runner does not give the bar window foreground focus'
-$Compositor = 'needs real DirectComposition translucency over the desktop; the hosted runner renders with software (WARP) and its captures do not show it'
 $Dialog = 'needs the native Windows Save/Open dialog driven by UI Automation; not automatable on the hosted runner'
 $HostedAllowlist = @{
     'bar-a11y|hit testing returns the menu'                                     = $Focus
@@ -49,8 +48,6 @@ $HostedAllowlist = @{
     'bar-a11y|UIA focus-changed events'                                          = $Focus
     'bar-a11y|UIA Name-changed events'                                           = $Focus
     'bar-a11y|auto-hide: collapsed to a 2 px strip, work area released'          = 'needs the real mouse pointer away from the top edge; the hosted runner''s pointer position is not controlled'
-    'design-e2e|translucent background shows the backdrop through the real bar' = $Compositor
-    'design-e2e|Ocean Blue background on the real bar (#0E2A3F)'                = $Compositor
     'studio-verify|export through the Save dialog'                               = $Dialog
     'studio-verify|malformed preset rejected with a reason'                      = $Dialog
     'studio-verify|valid preset imported into the presets folder'                = $Dialog

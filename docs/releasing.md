@@ -28,7 +28,6 @@ Security choices:
 
 GitHub's runner is a 1024×768 session that renders with software (WARP). It has no GPU compositor, no audio device and no user at the keyboard. In it:
 - the bar's window does not receive foreground keyboard focus;
-- translucent DirectComposition surfaces are captured flat;
 - native Save/Open dialogs cannot be driven reliably by UI Automation.
 
 Everything else runs there: unit and renderer tests, the small-screen regression tests, module panels, the bottom bar (with a visible Windows taskbar), image backgrounds, Phase 4/5, the Design Studio's non-dialog checks, the end-to-end Apply checks, and the package and installer checks.
@@ -45,11 +44,12 @@ It is therefore mandatory in both profiles.
 |---|---|---|
 | `bar-a11y` | hit testing returns the menu; UIA SetFocus (provider view); keyboard: Tab, Left, Home, End; UIA focus-changed events; UIA Name-changed events | Need foreground keyboard focus on an interactive desktop. |
 | `bar-a11y` | auto-hide: collapsed to a 2 px strip, work area released | Needs the real mouse pointer away from the top edge (the scripts never move the pointer). |
-| `design-e2e` | translucent background shows the backdrop through the real bar; Ocean Blue background on the real bar (#0E2A3F) | Need real DirectComposition translucency; WARP captures do not show it. |
 | `studio-verify` | export through the Save dialog; malformed preset rejected with a reason; valid preset imported into the presets folder; Export .ricepack writes a package; Open .ricepack checks the package and its design | Need the native Save/Open dialogs. |
 | `panels-verify` | Volume panel | Needs an audio output device. |
 
 All of these are required, and pass, in FullLocal. The list lives in `scripts/app-tests.ps1` (`$HostedAllowlist`).
+
+The two `design-e2e` bar-colour checks (Ocean Blue background; translucent background) were removed from this list for 0.1.0-rc.2. They had failed on the hosted runner because they read one fixed pixel, which on the runner's 1024-px-wide screen lands on a module tile or on module text. The hosted runner does render translucency. The checks now measure colour coverage across the whole bar capture and run in both profiles.
 
 ## Making a pre-release
 
@@ -83,7 +83,7 @@ A tag without a pre-release suffix (for example `v0.1.0`) is created as a **draf
 
 ## Visibility
 
-The repository is **private**. A GitHub Release in a private repository is visible only to people with access to the repository; it is not a public download. Making the repository public is a separate, deliberate decision and is never done by the release tooling.
+The repository is **public** (checked with `gh repo view` on 2026-11-29), so its GitHub Releases are public downloads. The release tooling never changes repository visibility.
 
 ## Code signing
 

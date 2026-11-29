@@ -45,7 +45,7 @@ function ByName([string]$name) { $A::FromHandle((Studio)).FindFirst($TS::Descend
 function Sel($e) { if (-not $e) { throw 'element not found' }; $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep -Milliseconds 500 }
 # Actions are processed asynchronously: a control is invoked once it is
 # enabled (up to 5 s), so a click never lands on a still-disabled button.
-function Wait-Enabled($e, [string]$id) { for ($w = 0; $w -lt 33 -and $e -and -not $e.Current.IsEnabled; $w++) { Start-Sleep -Milliseconds 150; $e = ById $id }; if ($e -and -not $e.Current.IsEnabled) { throw "$id stayed disabled" }; $e }
+function Wait-Enabled($e, [string]$id) { for ($w = 0; $w -lt 33 -and $e -and -not $e.Current.IsEnabled; $w++) { Start-Sleep -Milliseconds 150; $n = ByIdRaw $id; if ($n) { $e = $n } }; if ($e -and -not $e.Current.IsEnabled) { throw "$id stayed disabled" }; $e }
 function Inv([string]$id) { $e = ById $id; if (-not $e) { throw "no $id" }; $e = Wait-Enabled $e $id; $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 500 }
 function SetVal([string]$id, [string]$v) { (ById $id).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($v); Start-Sleep -Milliseconds 500 }
 . (Join-Path $PSScriptRoot 'studio-nav.ps1')
@@ -93,6 +93,24 @@ function Px([string]$png, [double]$fx, [int]$y = -1) {
     $b = [System.Drawing.Bitmap]::FromFile($png); if ($y -lt 0) { $y = [int]($b.Height / 2) }; $c = $b.GetPixel([int]($b.Width * $fx), [math]::Min($y, $b.Height - 1)); $b.Dispose(); $c
 }
 function Hex($c) { '#{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B }
+# Fraction of the whole bar capture (every second pixel) whose colour
+# satisfies $match. Bar colours are measured over the whole surface, not at
+# one fixed point: on a narrow screen a fixed point can land on module text
+# or on a module tile, which made single-pixel checks depend on what the bar
+# happened to be showing.
+function Share([string]$png, [scriptblock]$match) {
+    $b = [System.Drawing.Bitmap]::FromFile($png); $n = 0; $hit = 0
+    for ($y = 0; $y -lt $b.Height; $y += 2) { for ($x = 0; $x -lt $b.Width; $x += 2) { $n++; if (& $match $b.GetPixel($x, $y)) { $hit++ } } }
+    $b.Dispose(); [math]::Round($hit / [math]::Max(1, $n), 3)
+}
+function Pct([double]$v) { '{0:P0}' -f $v }
+# Fraction of the bar (every second pixel) that differs between two captures.
+function Changed-Share([string]$a, [string]$b) {
+    $ia = [System.Drawing.Bitmap]::FromFile($a); $ib = [System.Drawing.Bitmap]::FromFile($b); $n = 0; $d = 0
+    $w = [math]::Min($ia.Width, $ib.Width); $h = [math]::Min($ia.Height, $ib.Height)
+    for ($y = 0; $y -lt $h; $y += 2) { for ($x = 0; $x -lt $w; $x += 2) { $n++; if ($ia.GetPixel($x, $y).ToArgb() -ne $ib.GetPixel($x, $y).ToArgb()) { $d++ } } }
+    $ia.Dispose(); $ib.Dispose(); [math]::Round($d / [math]::Max(1, $n), 3)
+}
 function Region-Diff([string]$a, [string]$b, [double]$x0, [double]$x1) {
     $ia = [System.Drawing.Bitmap]::FromFile($a); $ib = [System.Drawing.Bitmap]::FromFile($b); $n = 0
     $h = [math]::Min($ia.Height, $ib.Height)
@@ -130,8 +148,13 @@ Check 'style card selected (whole card is the target)' (IsSelected 'card:style:4
 Check 'draft marked unapplied' ((Status) -match 'not applied')
 $st = Apply
 $s1 = Bar-Shot '1-style'
-$bg1 = Px $s1 0.38
-Check 'Light Modern reaches the real bar (light surface)' (($bg1.R + $bg1.G + $bg1.B) / 3 -gt 200) "bar $(Hex $bg1); $st"
+# Light Modern: the bar surface and its tiles are light; only text and icons
+# are dark, so at least 80% of the bar must be light. The default bar is
+# translucent over the light test backdrop, so the bar must also have
+# changed from the first capture across most of its area.
+$light1 = Share $s1 { param($c) ($c.R + $c.G + $c.B) / 3 -gt 200 }
+$changed1 = Changed-Share $before $s1
+Check 'Light Modern reaches the real bar (light surface)' ($light1 -ge 0.8 -and $changed1 -ge 0.5) "light pixels $(Pct $light1); changed from the first capture $(Pct $changed1); $st"
 Check 'Apply verified against the running bar' ($st -match 'Verified on 1 bar') $st
 
 # ---- 2. colour palette
@@ -140,8 +163,10 @@ Sel (Reveal 'card:palette:0')                  # Ocean Blue
 Check 'palette card selected' (IsSelected 'card:palette:0')
 $st = Apply
 $s2 = Bar-Shot '2-palette'
-$bg2 = Px $s2 0.38
-Check 'Ocean Blue background on the real bar (#0E2A3F)' ((Hex $bg2) -eq '#0E2A3F') "bar $(Hex $bg2)"
+# Ocean Blue paints the bar surface exactly #0E2A3F (module tiles are a
+# lighter blue), so that exact colour must cover a large part of the bar.
+$ocean2 = Share $s2 { param($c) $c.R -eq 0x0E -and $c.G -eq 0x2A -and $c.B -eq 0x3F }
+Check 'Ocean Blue background on the real bar (#0E2A3F)' ($ocean2 -ge 0.25) "#0E2A3F covers $(Pct $ocean2) of the bar"
 Check 'palette accent reaches the menu mark' ((Region-Diff $s1 $s2 0.0 0.02) -gt 5)
 
 # ---- 3. font
@@ -162,8 +187,10 @@ Nav 'background'
 Sel (Reveal 'card:background:1')               # Translucent
 $st = Apply
 $s4 = Bar-Shot '4-background'
-$bg4 = Px $s4 0.38
-Check 'translucent background shows the backdrop through the real bar' ((Hex $bg4) -ne (Hex $bg2)) "solid $(Hex $bg2) -> translucent $(Hex $bg4)"
+# Translucent: the backdrop shows through the surface, so the solid surface
+# colour must largely disappear (less than half of its solid coverage).
+$ocean4 = Share $s4 { param($c) $c.R -eq 0x0E -and $c.G -eq 0x2A -and $c.B -eq 0x3F }
+Check 'translucent background shows the backdrop through the real bar' ($ocean2 -ge 0.25 -and $ocean4 -lt $ocean2 / 2) "#0E2A3F solid $(Pct $ocean2) -> translucent $(Pct $ocean4)"
 
 # ---- 5. module appearance
 Nav 'modules'

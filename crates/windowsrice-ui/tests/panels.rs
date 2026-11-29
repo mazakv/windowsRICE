@@ -166,3 +166,41 @@ fn notification_center_explains_access_and_keeps_app_notices_apart() {
             .any(|e| e.name.starts_with("Unread. Design applied"))
     );
 }
+
+// The access explanation is a long paragraph; the buttons below it must
+// start under its last line in both languages (it once had a fixed 76 DIP
+// box, and its six wrapped lines ran into "Open Windows notifications").
+#[test]
+fn notification_explanation_never_overlaps_the_buttons() {
+    let en = "Windows lets an app read and count notifications only when the app has package identity (an MSIX package declaring the User Notification Listener capability) and you grant it notification access. windowsRICE is installed as an unpackaged per-user app, so it cannot see Windows notifications and never guesses their number. Open Windows notifications to see them.";
+    let ko = "Windows는 패키지 ID(사용자 알림 수신기 기능을 선언한 MSIX 패키지)가 있고 사용자가 알림 접근을 허용한 앱만 알림을 읽고 셀 수 있게 합니다. windowsRICE는 패키지 없이 사용자별로 설치되므로 Windows 알림을 볼 수 없으며 그 수를 추측하지 않습니다. Windows 알림 열기로 확인하세요.";
+    for (lang, why) in [(Lang::En, en), (Lang::Ko, ko)] {
+        let mut m = PanelModel::new(PanelKind::Notifications, "Notifications");
+        m.notifications = Some(NotificationView {
+            access: NotificationAccess::Unavailable(why.into()),
+            windows_state: "Windows notifications: on".into(),
+            app: vec![],
+        });
+        let s = build_panel(&m, &style(), &ApproxMeasure, 1.0, lang);
+        let t = &s.scene.tree;
+        let rect = |id: &str| t.iter().find(|e| e.automation_id == id).unwrap().bounds;
+        let access = rect("notif:access");
+        // Lines the deterministic measurer needs: 0.55 em per Latin glyph,
+        // 1 em per Hangul glyph, at 12 DIP and 1.33 em per line.
+        let glyphs: f32 = why
+            .chars()
+            .map(|c| if windowsrice_ui::text::is_wide(c) { 12.0 } else { 6.6 })
+            .sum();
+        let min_lines = (glyphs / access.w).ceil();
+        assert!(
+            access.h >= min_lines * 12.0 * 1.33 - 0.5,
+            "{lang:?}: the paragraph box ({} DIP) is shorter than its {min_lines} lines",
+            access.h
+        );
+        assert!(
+            rect("notif:open").y >= access.bottom(),
+            "{lang:?}: 'Open Windows notifications' starts inside the paragraph"
+        );
+        assert!(rect("notif:settings").y >= rect("notif:open").bottom());
+    }
+}

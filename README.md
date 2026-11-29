@@ -2,25 +2,25 @@
 
 windowsRICE is a Rust-based desktop customization environment for Windows 11 Pro, inspired by HyDE, Hyprland, Waybar and macOS. It runs alongside Explorer as a normal user-level application and never replaces the Windows shell, sign-in screen or any protected system interface.
 
-# See windowsRICE in Action
+## 30-second introduction
 
-[![windowsRICE: the native top bar for Windows 11. Click to open the showcase videos.](docs/media/windowsRICE-hero-poster.png)](https://github.com/mazakv/windowsRICE/releases/tag/windowsrice-showcase-2026-11-25)
+[![windowsRICE 30-second introduction: the Design Studio with 26 templates, live preview and one-click apply. Click to play the video.](docs/media/windowsRICE-commercial-30s-thumbnail.jpg)](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-commercial-30s.mp4)
 
-windowsRICE is a native top bar for Windows 11, written in Rust and drawn with Direct2D. You can restyle every part of it live in the built-in Design Studio. It runs beside Explorer and never replaces the shell. It works offline, has no telemetry, and is MIT licensed.
+**[▶ Watch the 30-second introduction (MP4, 1080p, 17 MB)](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-commercial-30s.mp4)**
+
+The video shows the real application:
+- the bar restyled live in the Design Studio;
+- colours animated with keyframes;
+- the CPU, memory and calendar panels;
+- the Studio's 26 templates with a live preview of the real bar.
+
+![The windowsRICE Design Studio: Templates page with the live preview of the real bar](docs/media/design-studio-templates.png)
 
 - **Design Studio.** 26 complete templates, a live preview of the real bar, and apply, undo and revert.
 - **Animated colours.** Rainbow text, accents and backgrounds driven by keyframes. Animations pause while the bar is hidden.
 - **Interactive modules.** Click CPU, memory, the clock and more for detail panels and a calendar. Values Windows cannot measure are shown as unavailable, never invented.
 - **Safe design sharing.** RICE Design Code and `.ricepack` files are analysed as data and never executed.
 - **Readable by rule.** Colour pairs below 4.5:1 contrast are refused.
-
-| Video | Length | Download |
-|---|---|---|
-| Website hero loop (muted) | 12 s | [MP4](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-hero.mp4) · [WebM](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-hero.webm) |
-| Commercial | 30 s | [windowsRICE-commercial-30s.mp4](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-commercial-30s.mp4) |
-| Full introduction | 60 s | [windowsRICE-introduction.mp4](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-introduction.mp4) |
-
-All the videos, their specifications and their SHA-256 checksums are in the **[Cinematic Product Showcase release](https://github.com/mazakv/windowsRICE/releases/tag/windowsrice-showcase-2026-11-25)**. More detail is in [`docs/promotional-videos.md`](docs/promotional-videos.md). The showcase is a media release, not a software version.
 
 ## Status
 
