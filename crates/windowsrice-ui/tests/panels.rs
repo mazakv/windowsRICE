@@ -189,7 +189,13 @@ fn notification_explanation_never_overlaps_the_buttons() {
         // 1 em per Hangul glyph, at 12 DIP and 1.33 em per line.
         let glyphs: f32 = why
             .chars()
-            .map(|c| if windowsrice_ui::text::is_wide(c) { 12.0 } else { 6.6 })
+            .map(|c| {
+                if windowsrice_ui::text::is_wide(c) {
+                    12.0
+                } else {
+                    6.6
+                }
+            })
             .sum();
         let min_lines = (glyphs / access.w).ceil();
         assert!(
