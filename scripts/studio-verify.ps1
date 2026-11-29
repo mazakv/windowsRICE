@@ -70,6 +70,22 @@ function Set-Id($root, [string]$id, [string]$v) { (ById $root $id).GetCurrentPat
 function Status($root) { (ById $root 'status').Current.Name }
 function Shot([IntPtr]$h, [string]$name) { $r = New-Object WSV.W+RECT; [void][WSV.W]::DwmGetWindowAttribute($h, 9, [ref]$r, 16); & "$ProjectRoot\experiments\ui-spike\target\release\shot.exe" (Join-Path $Out $name) ($r.L + 8) ($r.T + 8) ($r.R - $r.L - 16) ($r.B - $r.T - 16) 1 }
 function Cfg { if (Test-Path $cfg) { Get-Content $cfg -Raw } else { '' } }
+# Waits (up to $ms) until $cond is true, for state the Studio updates
+# asynchronously; returns the final result of $cond.
+function Wait-Until([scriptblock]$cond, [int]$ms = 6000) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.ElapsedMilliseconds -lt $ms) { if (& $cond) { return $true }; Start-Sleep -Milliseconds 150 }
+    [bool](& $cond)
+}
+# Fraction of a bar capture (every second pixel) with exactly colour $hex.
+# Measured over the whole bar, not one fixed point: on a narrow screen a
+# fixed point lands on module text or a module tile.
+function Colour-Share([string]$png, [string]$hex) {
+    $want = [Convert]::ToInt32($hex.TrimStart('#'), 16)
+    $b = [System.Drawing.Bitmap]::FromFile($png); $n = 0; $hit = 0
+    for ($y = 0; $y -lt $b.Height; $y += 2) { for ($x = 0; $x -lt $b.Width; $x += 2) { $n++; if (($b.GetPixel($x, $y).ToArgb() -band 0xFFFFFF) -eq $want) { $hit++ } } }
+    $b.Dispose(); [math]::Round($hit / [math]::Max(1, $n), 3)
+}
 # Owned windows (message boxes, file dialogs) appear under their owner in the UI Automation tree.
 function Find-Dialog([int]$procId) {
     $cond = New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty, '#32770')), (New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, $procId)))
@@ -210,8 +226,9 @@ Check 'Apply saves to config.toml' (($c -match 'background = "#121826"') -and ($
 Check 'status reports the bar was verified' ((Status $s) -match 'Verified on') (Status $s)
 Add-Type -AssemblyName System.Drawing
 $bp = Bar-Shot 'bar-after-apply.png'
-$bmp = [System.Drawing.Bitmap]::FromFile($bp); $px = $bmp.GetPixel([int]($bmp.Width * 0.38), [int]($bmp.Height / 2)); $bmp.Dispose()
-Check 'the real bar shows the applied background' (('#{0:X2}{1:X2}{2:X2}' -f $px.R, $px.G, $px.B) -eq '#121826') ('#{0:X2}{1:X2}{2:X2}' -f $px.R, $px.G, $px.B)
+# The applied surface colour #121826 must cover a large part of the bar.
+$bgShare = Colour-Share $bp '#121826'
+Check 'the real bar shows the applied background' ($bgShare -ge 0.25) ('#121826 covers {0:P0} of the bar' -f $bgShare)
 
 # ---- Modules: drag and drop (mouse messages to the Studio window) and keyboard alternatives
 Select-Id $s 'nav:modules'; $s = Root $sh
@@ -393,8 +410,10 @@ Check 'Open .ricepack checks the package and its design' ($okOpen -and ($sum -ma
 Press 'import:clear'
 # Create custom design: a blank start in Bar layout > Modules; Undo returns.
 Select-Id (Root $sh) 'nav:styles'
-Press 'creator:new'; Start-Sleep -Milliseconds 700; $s = Root $sh
-Check 'Create custom design starts from scratch in Bar layout > Modules' (((Status $s) -match '^New design') -and (Test-StudioPageSelected 'modules' { param($x) ById $s $x })) (Status $s)
+Press 'creator:new'
+$newOk = Wait-Until { $s = Root $sh; ((Status $s) -match '^New design') -and (Test-StudioPageSelected 'modules' { param($x) ById $s $x }) }
+$s = Root $sh
+Check 'Create custom design starts from scratch in Bar layout > Modules' $newOk ("$(Status $s); Modules page selected: $(Test-StudioPageSelected 'modules' { param($x) ById $s $x })")
 Invoke-Id (Root $sh) 'undo'
 try { if ($null -ne $savedClip) { Set-Clip ($savedClip) } else { [System.Windows.Forms.Clipboard]::Clear() } } catch {}
 

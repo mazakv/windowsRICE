@@ -58,6 +58,7 @@ Second release candidate: the creator-focused Design Studio, design sharing, int
 ### Changed
 - The verification scripts work on any screen size and DPI, scroll for off-screen elements and wait for asynchronous actions.
 - The end-to-end Apply checks measure the bar's colours across the whole captured bar instead of at one fixed pixel. On a narrow screen that pixel could land on module text or a tile. The Ocean Blue and translucent-background checks now run on GitHub's hosted runner too; they had been listed as unsupported there.
+- The Design Studio verification measures the applied bar background the same way. It now waits, up to 6 seconds, for "Create custom design" to finish opening Bar layout > Modules; it had checked once after a fixed 0.7 seconds.
 
 ## [0.1.0-rc.1] - 2026-11-20
 
