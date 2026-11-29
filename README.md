@@ -2,6 +2,8 @@
 
 windowsRICE is a Rust-based desktop customization environment for Windows 11 Pro, inspired by HyDE, Hyprland, Waybar and macOS. It runs alongside Explorer as a normal user-level application and never replaces the Windows shell, sign-in screen or any protected system interface.
 
+**Download:** [windowsRICE 0.1.0-rc.2 for Windows x64](https://github.com/mazakv/windowsRICE/releases/tag/v0.1.0-rc.2). This is a pre-release: a zip with a per-user installer and its SHA-256 checksum. Builds are not code-signed, so verify the checksum.
+
 ## 30-second introduction
 
 [![windowsRICE 30-second introduction: the Design Studio with 26 templates, live preview and one-click apply. Click to play the video.](docs/media/windowsRICE-commercial-30s-thumbnail.jpg)](https://github.com/mazakv/windowsRICE/releases/download/windowsrice-showcase-2026-11-25/windowsRICE-commercial-30s.mp4)
@@ -92,7 +94,7 @@ During development, use the verification levels in `docs/development.md` (`scrip
 
 ## Installing
 
-`scripts/package.ps1` builds the release candidate `target\dist\windowsRICE-<version>-win-x64.zip` (currently 0.1.0-rc.2) and its `.sha256` (local paths are stripped from the executable). It also contains `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. Extract it and run `install.ps1` (per-user, no administrator rights; `-StartWithWindows` / `-NoStartWithWindows` for starting at sign-in). Upgrades keep settings and a running bar is closed first; an interrupted install is restored on the next run. `uninstall.ps1` removes only windowsRICE's own files and keeps `%APPDATA%\windowsRICE` unless `-RemoveSettings` is given and confirmed. Builds are not code-signed. `scripts/package-verify.ps1` checks the package and the installer in a sandbox. Details: `packaging/INSTALL.txt` and `docs/phase10-release-candidate.md`.
+Download the release candidate from [GitHub Releases](https://github.com/mazakv/windowsRICE/releases/tag/v0.1.0-rc.2), or build it yourself: `scripts/package.ps1` builds the release candidate `target\dist\windowsRICE-<version>-win-x64.zip` (currently 0.1.0-rc.2) and its `.sha256` (local paths are stripped from the executable). It also contains `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. Extract it and run `install.ps1` (per-user, no administrator rights; `-StartWithWindows` / `-NoStartWithWindows` for starting at sign-in). Upgrades keep settings and a running bar is closed first; an interrupted install is restored on the next run. `uninstall.ps1` removes only windowsRICE's own files and keeps `%APPDATA%\windowsRICE` unless `-RemoveSettings` is given and confirmed. Builds are not code-signed. `scripts/package-verify.ps1` checks the package and the installer in a sandbox. Details: `packaging/INSTALL.txt` and `docs/phase10-release-candidate.md`.
 
 ## Configuration
 
